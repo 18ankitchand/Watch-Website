@@ -1,0 +1,57 @@
+import json
+from pathlib import Path
+from decimal import Decimal
+from django.contrib.auth import authenticate, login, logout, get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
+from .models import Order
+DATA=json.loads(Path(__file__).with_name('catalog.json').read_text())
+WATCHES={w['id']:w for w in DATA['watches']}
+User=get_user_model()
+@ensure_csrf_cookie
+def index(request): return render(request,'store/index.html')
+def error(message,status=400): return JsonResponse({'detail':message},status=status)
+def profile(u):
+    if not u.is_authenticated: return None
+    return {'name':u.first_name,'email':u.email,'favorite_category':None,'orders':[{'id':o.pk,'status':o.status,'total':str(o.total),'lines':o.lines,'created_at':o.created_at.isoformat()} for o in Order.objects.filter(user=u).order_by('-created_at')]}
+def api(request,action):
+    if request.method=='GET':
+        if action in ('categories','watches'): return JsonResponse(DATA[action],safe=False)
+        if action=='me': return JsonResponse(profile(request.user),safe=False)
+        return error('Method not allowed',405)
+    if request.method!='POST': return error('Method not allowed',405)
+    try:
+        b=json.loads(request.body)
+        if not isinstance(b,dict): raise ValueError()
+        if action in ('register','login'):
+            email=b.get('email','').strip().lower(); password=b.get('password','')
+            if action=='register':
+                name=b.get('name','').strip(); validate_email(email); validate_password(password)
+                if not name or len(name)>150 or len(email)>150: return error('Enter a valid name and email.')
+                try: u=User.objects.create_user(username=email,email=email,password=password,first_name=name)
+                except IntegrityError: return error('An account with this email already exists.')
+            else:
+                u=authenticate(request,username=email,password=password)
+                if u is None: return error('Wrong email or password.',401)
+            login(request,u); return JsonResponse(profile(u))
+        if action=='logout': logout(request); return JsonResponse({'ok':True})
+        if action=='order':
+            if not request.user.is_authenticated: return error('Sign in first.',401)
+            name=b.get('customer_name','').strip(); email=b.get('email','').strip(); address=b.get('address','').strip(); phone=b.get('phone','').strip(); validate_email(email)
+            items=b.get('items',[])
+            if not name or not address or not items or len(items)>210 or len(name)>150 or len(phone)>40: return error('Complete your delivery details and bag.')
+            lines=[]; total=Decimal('0'); seen=set()
+            for i in items:
+                w=WATCHES.get(i['watch']); q=i['quantity']
+                if not w or type(q)!=int or not 1<=q<=w['stock'] or w['id'] in seen: return error('Invalid watch or quantity.')
+                seen.add(w['id']); total+=Decimal(w['price'])*q; lines.append({'watch':w['id'],'name':w['name'],'quantity':q,'price':w['price']})
+            o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total)
+            return JsonResponse({'id':o.pk},status=201)
+        return error('Not found',404)
+    except ValidationError as e: return error(' '.join(e.messages))
+    except (ValueError,TypeError,KeyError,AttributeError): return error('Invalid request.')
