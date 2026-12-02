@@ -9,6 +9,7 @@ from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.cache import never_cache
 from .models import Order
 DATA=json.loads(Path(__file__).with_name('catalog.json').read_text())
 WATCHES={w['id']:w for w in DATA['watches']}
@@ -19,6 +20,7 @@ def error(message,status=400): return JsonResponse({'detail':message},status=sta
 def profile(u):
     if not u.is_authenticated: return None
     return {'name':u.first_name,'email':u.email,'favorite_category':None,'orders':[{'id':o.pk,'status':o.status,'total':str(o.total),'lines':o.lines,'created_at':o.created_at.isoformat()} for o in Order.objects.filter(user=u).order_by('-created_at')]}
+@never_cache
 def api(request,action):
     if request.method=='GET':
         if action in ('categories','watches'): return JsonResponse(DATA[action],safe=False)
