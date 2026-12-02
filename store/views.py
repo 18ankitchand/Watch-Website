@@ -58,8 +58,10 @@ def api(request,action):
             email=b.get('email','').strip().lower(); password=b.get('password','')
             if not isinstance(password,str) or len(password)>4096: return error('Invalid password.')
             if action=='register':
-                name=b.get('name','').strip(); validate_email(email); validate_password(password, user=User(username=email,email=email,first_name=name))
+                name=b.get('name','').strip()
                 if not name or len(name)>150 or len(email)>150: return error('Enter a valid name and email.')
+                validate_email(email)
+                validate_password(password, user=User(username=email,email=email,first_name=name))
                 try: u=User.objects.create_user(username=email,email=email,password=password,first_name=name)
                 except IntegrityError: return error('An account with this email already exists.')
             else:
