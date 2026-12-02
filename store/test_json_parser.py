@@ -11,3 +11,9 @@ class JSONParserTests(TestCase):
         body = '{"extra":' + '[' * 2000 + '0' + ']' * 2000 + '}'
         response = self.client.post('/api/login/', body, content_type='application/json')
         self.assertEqual(response.status_code, 400)
+
+    def test_duplicate_keys(self):
+        for body in ('{"email":"a@example.com","email":"b@example.com"}', '{"extra":{"quantity":1,"quantity":2}}'):
+            with self.subTest(body=body):
+                response = self.client.post('/api/login/', body, content_type='application/json')
+                self.assertEqual(response.status_code, 400)
