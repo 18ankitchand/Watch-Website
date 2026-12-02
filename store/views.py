@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import validate_email
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, RequestDataTooBig
 from django.db import IntegrityError
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -38,6 +38,8 @@ def api(request,action):
         return error('Method not allowed',405)
     if request.method!='POST': return error('Method not allowed',405)
     try:
+        if len(request.body) > 256 * 1024:
+            return error('Request too large.',413)
         b=json.loads(request.body)
         if not isinstance(b,dict): raise ValueError()
         if action in ('register','login'):
@@ -67,5 +69,6 @@ def api(request,action):
             o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total)
             return JsonResponse({'id':o.pk},status=201)
         return error('Not found',404)
+    except RequestDataTooBig: return error('Request too large.',413)
     except ValidationError as e: return error(' '.join(e.messages))
     except (ValueError,TypeError,KeyError,AttributeError): return error('Invalid request.')
