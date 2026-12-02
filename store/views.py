@@ -29,14 +29,13 @@ def profile(u):
 def api(request,action):
     if action not in ('categories','watches','me','register','login','logout','order'):
         return error('Not found',404)
-    allowed = 'GET' if action in ('categories','watches','me') else 'POST'
-    if request.method != allowed:
+    allowed = 'GET, HEAD' if action in ('categories','watches','me') else 'POST'
+    if request.method not in allowed.split(', '):
         return method_error(allowed)
-    if request.method=='GET':
+    if request.method in ('GET', 'HEAD'):
         if action in ('categories','watches'): return JsonResponse(DATA[action],safe=False)
         if action=='me': return JsonResponse(profile(request.user),safe=False)
-        return error('Method not allowed',405)
-    if request.method!='POST': return error('Method not allowed',405)
+        return error('Not found',404)
     try:
         if request.content_type != 'application/json':
             return error('Expected application/json.',415)
