@@ -19,3 +19,7 @@ This is a development starter, not a production commerce system. Catalog stock i
 ## Verification
 
 After installing dependencies, run `sh scripts/check.sh` to check Django configuration, migration consistency and the automated test suite. The tests use Django's isolated test database. Do not run checkout experiments against real customer accounts.
+
+## Account and checkout validation
+
+New passwords must pass Django's minimum-length, common-password, numeric-password and account-similarity checks. Password requests are limited to 4096 characters. Checkout accepts only integer product IDs and quantities, unique products, and delivery addresses of at most 2000 characters. Account responses are marked non-cacheable.
