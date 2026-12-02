@@ -38,6 +38,8 @@ def api(request,action):
         return error('Method not allowed',405)
     if request.method!='POST': return error('Method not allowed',405)
     try:
+        if request.content_type != 'application/json':
+            return error('Expected application/json.',415)
         if len(request.body) > 256 * 1024:
             return error('Request too large.',413)
         b=json.loads(request.body)
