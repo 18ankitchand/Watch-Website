@@ -1,0 +1,3 @@
+# Storefront API
+
+All endpoints are under /api/<action>/. GET categories and watches return catalog arrays; GET me returns the current account profile or null. POST register takes name, email and password; POST login takes email and password; POST logout takes an empty JSON object. POST order requires authentication, customer_name, email, address and an items array of objects containing integer watch and quantity fields; phone is optional. Prices are calculated on the server. Successful order creation returns HTTP 201 and the order ID. POST requests require CSRF protection. Invalid inputs generally return HTTP 400 with a detail message; unauthenticated checkout returns 401. Do not send real customer details to development installations.
