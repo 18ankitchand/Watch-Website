@@ -5,3 +5,11 @@ __pycache__/
 db.sqlite3
 staticfiles/
 .DS_Store
+.env.*
+!.env.example
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+.coverage
+htmlcov/
+.pytest_cache/
