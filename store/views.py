@@ -17,11 +17,21 @@ User=get_user_model()
 @ensure_csrf_cookie
 def index(request): return render(request,'store/index.html')
 def error(message,status=400): return JsonResponse({'detail':message},status=status)
+def method_error(allowed):
+    response = error('Method not allowed', 405)
+    response['Allow'] = allowed
+    return response
+
 def profile(u):
     if not u.is_authenticated: return None
     return {'name':u.first_name,'email':u.email,'favorite_category':None,'orders':[{'id':o.pk,'status':o.status,'total':str(o.total),'lines':o.lines,'created_at':o.created_at.isoformat()} for o in Order.objects.filter(user=u).order_by('-created_at')]}
 @never_cache
 def api(request,action):
+    if action not in ('categories','watches','me','register','login','logout','order'):
+        return error('Not found',404)
+    allowed = 'GET' if action in ('categories','watches','me') else 'POST'
+    if request.method != allowed:
+        return method_error(allowed)
     if request.method=='GET':
         if action in ('categories','watches'): return JsonResponse(DATA[action],safe=False)
         if action=='me': return JsonResponse(profile(request.user),safe=False)
