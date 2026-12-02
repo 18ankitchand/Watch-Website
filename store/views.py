@@ -20,6 +20,14 @@ def error(message,status=400): return JsonResponse({'detail':message},status=sta
 def reject_json_constant(value):
     raise ValueError('Non-standard JSON constant')
 
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('Duplicate JSON key')
+        result[key] = value
+    return result
+
 def method_error(allowed):
     response = error('Method not allowed', 405)
     response['Allow'] = allowed
@@ -44,7 +52,7 @@ def api(request,action):
             return error('Expected application/json.',415)
         if len(request.body) > 256 * 1024:
             return error('Request too large.',413)
-        b=json.loads(request.body, parse_constant=reject_json_constant)
+        b=json.loads(request.body, parse_constant=reject_json_constant, object_pairs_hook=unique_json_object)
         if not isinstance(b,dict): raise ValueError()
         if action in ('register','login'):
             email=b.get('email','').strip().lower(); password=b.get('password','')
