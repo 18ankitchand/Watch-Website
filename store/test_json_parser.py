@@ -17,3 +17,7 @@ class JSONParserTests(TestCase):
             with self.subTest(body=body):
                 response = self.client.post('/api/login/', body, content_type='application/json')
                 self.assertEqual(response.status_code, 400)
+
+    def test_invalid_utf8(self):
+        response = self.client.post('/api/login/', b'{"email":"\xff"}', content_type='application/json')
+        self.assertEqual(response.status_code, 400)
