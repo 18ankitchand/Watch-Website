@@ -17,6 +17,9 @@ User=get_user_model()
 @ensure_csrf_cookie
 def index(request): return render(request,'store/index.html')
 def error(message,status=400): return JsonResponse({'detail':message},status=status)
+def reject_json_constant(value):
+    raise ValueError('Non-standard JSON constant')
+
 def method_error(allowed):
     response = error('Method not allowed', 405)
     response['Allow'] = allowed
@@ -41,7 +44,7 @@ def api(request,action):
             return error('Expected application/json.',415)
         if len(request.body) > 256 * 1024:
             return error('Request too large.',413)
-        b=json.loads(request.body)
+        b=json.loads(request.body, parse_constant=reject_json_constant)
         if not isinstance(b,dict): raise ValueError()
         if action in ('register','login'):
             email=b.get('email','').strip().lower(); password=b.get('password','')
@@ -72,4 +75,4 @@ def api(request,action):
         return error('Not found',404)
     except RequestDataTooBig: return error('Request too large.',413)
     except ValidationError as e: return error(' '.join(e.messages))
-    except (ValueError,TypeError,KeyError,AttributeError): return error('Invalid request.')
+    except (ValueError,TypeError,KeyError,AttributeError,RecursionError): return error('Invalid request.')
