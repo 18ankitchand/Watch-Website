@@ -30,8 +30,9 @@ def api(request,action):
         if not isinstance(b,dict): raise ValueError()
         if action in ('register','login'):
             email=b.get('email','').strip().lower(); password=b.get('password','')
+            if not isinstance(password,str) or len(password)>4096: return error('Invalid password.')
             if action=='register':
-                name=b.get('name','').strip(); validate_email(email); validate_password(password)
+                name=b.get('name','').strip(); validate_email(email); validate_password(password, user=User(username=email,email=email,first_name=name))
                 if not name or len(name)>150 or len(email)>150: return error('Enter a valid name and email.')
                 try: u=User.objects.create_user(username=email,email=email,password=password,first_name=name)
                 except IntegrityError: return error('An account with this email already exists.')
@@ -44,9 +45,10 @@ def api(request,action):
             if not request.user.is_authenticated: return error('Sign in first.',401)
             name=b.get('customer_name','').strip(); email=b.get('email','').strip(); address=b.get('address','').strip(); phone=b.get('phone','').strip(); validate_email(email)
             items=b.get('items',[])
-            if not name or not address or not items or len(items)>210 or len(name)>150 or len(phone)>40: return error('Complete your delivery details and bag.')
+            if not isinstance(items,list) or not name or not address or not items or len(items)>210 or len(name)>150 or len(phone)>40 or len(email)>254 or len(address)>2000: return error('Complete your delivery details and bag.')
             lines=[]; total=Decimal('0'); seen=set()
             for i in items:
+                if not isinstance(i,dict) or type(i.get('watch')) is not int: return error('Invalid watch or quantity.')
                 w=WATCHES.get(i['watch']); q=i['quantity']
                 if not w or type(q)!=int or not 1<=q<=w['stock'] or w['id'] in seen: return error('Invalid watch or quantity.')
                 seen.add(w['id']); total+=Decimal(w['price'])*q; lines.append({'watch':w['id'],'name':w['name'],'quantity':q,'price':w['price']})
