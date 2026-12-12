@@ -39,3 +39,8 @@ class EsewaTests(TestCase):
         self.assertEqual(Order.objects.get().status, 'sandbox_paid')
         self.client.force_login(get_user_model().objects.create_user(username='other-esewa'))
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_regular_checkout_is_rejected(self):
+        response = self.client.post('/api/order/', {**self.data, 'payment_method':'regular'}, content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Order.objects.exists())
