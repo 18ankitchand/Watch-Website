@@ -5,7 +5,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 from urllib.request import urlopen
-from django.http import HttpResponseBadRequest
+from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
@@ -60,8 +60,11 @@ def result(request, payment_id):
         try:
             data = provider_status(payment)
             if verified_complete(payment, data):
-                SandboxPayment.objects.filter(pk=payment.pk, status='pending').update(status='complete', reference=data['ref_id'])
-                payment.refresh_from_db()
+                with transaction.atomic():
+                    SandboxPayment.objects.filter(pk=payment.pk, status='pending').update(status='complete', reference=data['ref_id'])
+                    payment.refresh_from_db()
+                    if payment.status == 'complete':
+                        payment.order.__class__.objects.filter(pk=payment.order_id, status='sandbox_pending').update(status='sandbox_paid')
         except (OSError, ValueError, TypeError):
             pass
     if payment.status == 'complete':
