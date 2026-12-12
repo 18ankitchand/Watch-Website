@@ -87,3 +87,13 @@ def result(request, payment_id):
     if payment.status == 'complete':
         payment.order.__class__.objects.filter(pk=payment.order_id, status='sandbox_pending').update(status='sandbox_paid')
     return render(request, 'store/payment_result.html', {'payment': payment})
+
+@never_cache
+@require_GET
+def start(request, payment_id):
+    if not request.user.is_authenticated:
+        return render(request, 'store/payment_result.html', {'message':'Please sign in to continue.'}, status=401)
+    payment = get_object_or_404(SandboxPayment, pk=payment_id, order__user=request.user)
+    if payment.status == 'complete':
+        return result(request, payment_id)
+    return render(request, 'store/esewa_checkout.html', {'payment':payment, 'gateway':payment_form(request,payment)})
