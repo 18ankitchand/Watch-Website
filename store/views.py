@@ -86,6 +86,10 @@ def api(request,action):
             if method != 'esewa_sandbox':
                 return error('Checkout requires eSewa sandbox payment.')
             with transaction.atomic():
+                User.objects.select_for_update().get(pk=request.user.pk)
+                existing = Order.objects.filter(user=request.user, customer_name=name, email=email, address=address, phone=phone, lines=lines, total=total, status='sandbox_pending').select_related('sandboxpayment').order_by('-created_at').first()
+                if existing and hasattr(existing, 'sandboxpayment'):
+                    return JsonResponse({'id':existing.pk, 'payment':payment_form(request,existing.sandboxpayment)},status=201)
                 o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total,status='sandbox_pending' if method == 'esewa_sandbox' else 'new')
                 if method == 'esewa_sandbox':
                     payment = SandboxPayment.objects.create(order=o, amount=total)
