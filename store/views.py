@@ -5,12 +5,13 @@ from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError, RequestDataTooBig
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
-from .models import Order
+from .models import Order, SandboxPayment
+from .esewa import payment_form
 DATA=json.loads(Path(__file__).with_name('catalog.json').read_text())
 WATCHES={w['id']:w for w in DATA['watches']}
 User=get_user_model()
@@ -80,7 +81,14 @@ def api(request,action):
                 w=WATCHES.get(i['watch']); q=i['quantity']
                 if not w or type(q)!=int or not 1<=q<=w['stock'] or w['id'] in seen: return error('Invalid watch or quantity.')
                 seen.add(w['id']); total+=Decimal(w['price'])*q; lines.append({'watch':w['id'],'name':w['name'],'quantity':q,'price':w['price']})
-            o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total)
+            method = b.get('payment_method', 'regular')
+            if method not in ('regular', 'esewa_sandbox'):
+                return error('Unsupported payment method.')
+            with transaction.atomic():
+                o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total,status='sandbox_pending' if method == 'esewa_sandbox' else 'new')
+                if method == 'esewa_sandbox':
+                    payment = SandboxPayment.objects.create(order=o, amount=total)
+                    return JsonResponse({'id':o.pk, 'payment':payment_form(request,payment)},status=201)
             return JsonResponse({'id':o.pk},status=201)
         return error('Not found',404)
     except RequestDataTooBig: return error('Request too large.',413)
