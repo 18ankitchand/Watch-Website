@@ -368,12 +368,22 @@ async function placeOrder(e) {
   $("#orderBtn").disabled = true; $("#orderBtn").textContent="Connecting to eSewa…"; msg.textContent="Creating secure test payment…";
   try {
     const d = await TempusAPI.order(body);
-    if (d.checkout_url) {
-      msg.textContent = "Order saved. Opening payment page…";
-      const link = document.createElement("a");
-      link.href = d.checkout_url; link.textContent = "Open eSewa checkout";
-      msg.append(document.createTextNode(" "), link);
-      window.location.assign(d.checkout_url);
+    if (d.payment && d.checkout_url) {
+      const gateway = "https://rc-epay.esewa.com.np/api/epay/main/v2/form";
+      if (d.payment.url !== gateway) throw new Error("Invalid sandbox gateway");
+      msg.textContent = "Order saved. Opening eSewa… ";
+      const fallback = document.createElement("a");
+      fallback.href = d.checkout_url; fallback.textContent = "Retry payment";
+      msg.append(fallback);
+      const form = document.createElement("form");
+      form.method = "POST"; form.action = gateway;
+      for (const [name, value] of Object.entries(d.payment.fields)) {
+        const input = document.createElement("input");
+        input.type = "hidden"; input.name = name; input.value = value;
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      HTMLFormElement.prototype.submit.call(form);
       return;
     }
     throw new Error("Payment session unavailable");
