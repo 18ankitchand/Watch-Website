@@ -89,11 +89,11 @@ def api(request,action):
                 User.objects.select_for_update().get(pk=request.user.pk)
                 existing = Order.objects.filter(user=request.user, customer_name=name, email=email, address=address, phone=phone, lines=lines, total=total, status='sandbox_pending').select_related('sandboxpayment').order_by('-created_at').first()
                 if existing and hasattr(existing, 'sandboxpayment'):
-                    return JsonResponse({'id':existing.pk, 'payment':payment_form(request,existing.sandboxpayment)},status=201)
+                    return JsonResponse({'id':existing.pk, 'payment':payment_form(request,existing.sandboxpayment),'checkout_url':reverse('esewa-start',args=[existing.sandboxpayment.pk])},status=201)
                 o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total,status='sandbox_pending' if method == 'esewa_sandbox' else 'new')
                 if method == 'esewa_sandbox':
                     payment = SandboxPayment.objects.create(order=o, amount=total)
-                    return JsonResponse({'id':o.pk, 'payment':payment_form(request,payment)},status=201)
+                    return JsonResponse({'id':o.pk, 'payment':payment_form(request,payment),'checkout_url':reverse('esewa-start',args=[payment.pk])},status=201)
             return JsonResponse({'id':o.pk},status=201)
         return error('Not found',404)
     except RequestDataTooBig: return error('Request too large.',413)
