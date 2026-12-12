@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/store/style.css?v=storefront-20261212-2">
+  <link rel="stylesheet" href="/static/store/style.css?v=checkout-20261212-3">
 </head>
 <body class="loading">
 
@@ -44,8 +44,8 @@
       <button data-gender="man" aria-pressed="false">Man</button>
       <button data-gender="woman" aria-pressed="false">Woman</button>
     </div>
-    <nav class="nav"><button class="link" data-view="shop">Shop</button><button class="link" data-view="dashboard">Dashboard</button>
-      <div class="catwrap"><button id="catBtn" class="link" aria-haspopup="true" aria-expanded="false"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="5" height="5"/><rect x="8" y="1" width="5" height="5"/><rect x="1" y="8" width="5" height="5"/><rect x="8" y="8" width="5" height="5"/></svg> Categories</button><div id="catMenu" class="catmenu" hidden></div></div><button id="bagBtn" class="link">Bag (<span id="bagCount">0</span>)</button><button id="signOut" class="link">Sign out</button></nav>
+    <nav class="nav"><button class="link" data-view="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-2-5H5L3 9zm2 0v11h14V9M9 20v-6h6v6"/></svg><span>Shop</span></button><button class="link" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+      <div class="catwrap"><button id="catBtn" class="link" aria-haspopup="true" aria-expanded="false"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="5" height="5"/><rect x="8" y="1" width="5" height="5"/><rect x="1" y="8" width="5" height="5"/><rect x="8" y="8" width="5" height="5"/></svg> <span>Categories</span></button><div id="catMenu" class="catmenu" hidden></div></div><button id="bagBtn" class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7zM9 9V5a3 3 0 016 0v4"/></svg><span>Bag</span><span id="bagCount">0</span></button><button id="signOut" class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M9 12h12m-4-4 4 4-4 4"/></svg><span>Sign out</span></button></nav>
   </header>
 
   <nav class="cats" id="cats" aria-label="Categories"></nav>
@@ -85,15 +85,15 @@
       <label>Delivery address<textarea name="address" rows="2" required></textarea></label>
       <input type="hidden" name="payment_method" value="esewa_sandbox">
       <div class="esewa-payment"><span class="esewa-mark">eSewa</span><div><b>Sandbox checkout</b><small>Test payment · No real money</small></div></div>
-      <p id="sandboxNote">Test charge in NPR uses the same numeric amount as the displayed catalog total, not a currency conversion. No real purchase.</p>
+      <p id="sandboxNote">Sandbox amount: <strong id="sandboxTotal">NPR 0.00</strong>. Test only; not a currency conversion.</p>
       <p id="orderMsg" role="status"></p>
       <button class="solid" id="orderBtn" type="submit">Continue to eSewa</button>
     </form>
   </aside>
 
   <script src="/static/store/watch.js"></script>
-  <script src="/static/store/api.js"></script>
-  <script src="/static/store/views.js?v=storefront-20261212-2"></script>
-  <script src="/static/store/shop.js?v=storefront-20261212-2"></script>
+  <script src="/static/store/api.js?v=checkout-20261212-3"></script>
+  <script src="/static/store/views.js?v=checkout-20261212-3"></script>
+  <script src="/static/store/shop.js?v=checkout-20261212-3"></script>
 </body>
 </html>
