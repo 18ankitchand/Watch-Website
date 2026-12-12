@@ -18,6 +18,7 @@ KEY = b'8gBm/:&EnhH.1/q'
 FORM_URL = 'https://rc-epay.esewa.com.np/api/epay/main/v2/form'
 STATUS_URL = 'https://rc.esewa.com.np/api/epay/transaction/status/'
 FIELDS = 'total_amount,transaction_uuid,product_code'
+RESPONSE_FIELDS = 'transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names'
 
 def sign(data, fields):
     message = ','.join(f'{name}={data[name]}' for name in fields.split(','))
@@ -33,6 +34,20 @@ def payment_form(request, payment):
             'signed_field_names': FIELDS}
     data['signature'] = sign(data, FIELDS)
     return {'url': FORM_URL, 'fields': data}
+
+def callback_valid(payment, encoded):
+    if not encoded or len(encoded)>8192:
+        return False
+    try:
+        data = json.loads(base64.b64decode(encoded, validate=True))
+        return (data['signed_field_names'] == RESPONSE_FIELDS
+                and hmac.compare_digest(sign(data, RESPONSE_FIELDS), data['signature'])
+                and data['status'] == 'COMPLETE'
+                and data['product_code'] == PRODUCT
+                and str(data['transaction_uuid']) == str(payment.pk)
+                and Decimal(str(data['total_amount']).replace(',', '')) == payment.amount)
+    except (KeyError, ValueError, TypeError, InvalidOperation):
+        return False
 
 def provider_status(payment):
     query = urlencode({'product_code': PRODUCT, 'total_amount': format(payment.amount, '.2f'),
@@ -55,6 +70,8 @@ def result(request, payment_id):
     if not request.user.is_authenticated:
         return render(request, 'store/payment_result.html', {'message': 'Sign in to your Tempus account, then reopen this payment result.'}, status=401)
     payment = get_object_or_404(SandboxPayment, pk=payment_id, order__user=request.user)
+    if request.GET.get('data') and not callback_valid(payment, request.GET['data']):
+        return render(request, 'store/payment_result.html', {'message':'Payment response could not be validated. Open your order history and check payment status.'}, status=400)
     # The redirect is not trusted. Only the independently queried provider status is authoritative.
     if payment.status != 'complete':
         try:
