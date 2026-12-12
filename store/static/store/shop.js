@@ -337,6 +337,7 @@ function renderBag() {
   const count = state.bag.reduce((s, l) => s + l.qty, 0), total = state.bag.reduce((s, l) => s + l.qty * l.price, 0);
   $("#bagCount").textContent = count;
   $("#bagTotal").textContent = money(total);
+  $("#sandboxTotal").textContent = "NPR " + Number(total).toFixed(2);
   $("#bagItems").innerHTML = state.bag.length ? state.bag.map(l => `
     <div class="line"><img src="${esc(l.image)}" alt=""><div><b>${esc(l.name)}</b>${money(l.price)}
       <div class="qty"><button data-id="${l.id}" data-d="-1" aria-label="Fewer">−</button><span>${l.qty}</span><button data-id="${l.id}" data-d="1" aria-label="More">+</button></div></div>
@@ -353,7 +354,7 @@ function addToBag() {
 }
 function toggleBag(open) {
   const b = $("#bag"); b.classList.toggle("open", open); b.setAttribute("aria-hidden", String(!open));
-  if (open) $("#bagClose").focus();
+  if (open) { const f=$("#orderForm"); if(state.user){if(!f.customer_name.value)f.customer_name.value=state.user.name||"";if(!f.email.value)f.email.value=state.user.email||"";} $("#bagClose").focus(); }
 }
 async function placeOrder(e) {
   e.preventDefault();
@@ -364,7 +365,7 @@ async function placeOrder(e) {
     items: state.bag.map(l => ({ watch: l.id, quantity: l.qty, name: l.name, price: l.price })),
   };
   if (!f.reportValidity() || !state.bag.length) return;
-  $("#orderBtn").disabled = true;
+  $("#orderBtn").disabled = true; $("#orderBtn").textContent="Connecting to eSewa…"; msg.textContent="Creating secure test payment…";
   try {
     const d = await TempusAPI.order(body);
     if (d.payment) {
@@ -373,7 +374,7 @@ async function placeOrder(e) {
       for (const [name, value] of Object.entries(d.payment.fields)) {
         const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.append(input);
       }
-      document.body.append(form); form.submit(); return;
+      document.body.append(form); HTMLFormElement.prototype.submit.call(form); return;
     }
     throw new Error("Payment session unavailable");
   } catch (err) {
@@ -381,7 +382,7 @@ async function placeOrder(e) {
     const d = (err && err.data) || {};
     msg.textContent = Object.entries(d).map(([k, v]) => `${k.replace("_", " ")}: ${[].concat(v).map(x => typeof x === "object" ? "invalid" : x).join(", ")}`).join(" · ") || "Network error. Please try again.";
   }
-  $("#orderBtn").disabled = !state.bag.length;
+  $("#orderBtn").disabled = !state.bag.length; $("#orderBtn").textContent="Continue to eSewa";
 }
 
 /* ------------------------------------------------------------------ *
