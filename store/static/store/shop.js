@@ -368,13 +368,13 @@ async function placeOrder(e) {
   $("#orderBtn").disabled = true; $("#orderBtn").textContent="Connecting to eSewa…"; msg.textContent="Creating secure test payment…";
   try {
     const d = await TempusAPI.order(body);
-    if (d.payment) {
-      const form = document.createElement("form");
-      form.method = "POST"; form.action = d.payment.url;
-      for (const [name, value] of Object.entries(d.payment.fields)) {
-        const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.append(input);
-      }
-      document.body.append(form); HTMLFormElement.prototype.submit.call(form); return;
+    if (d.checkout_url) {
+      msg.textContent = "Order saved. Opening payment page…";
+      const link = document.createElement("a");
+      link.href = d.checkout_url; link.textContent = "Open eSewa checkout";
+      msg.append(document.createTextNode(" "), link);
+      window.location.assign(d.checkout_url);
+      return;
     }
     throw new Error("Payment session unavailable");
   } catch (err) {
