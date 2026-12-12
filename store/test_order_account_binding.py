@@ -18,4 +18,4 @@ class OrderAccountBindingTests(TestCase):
         self.assertEqual(response.status_code, 201)
         order = Order.objects.get()
         self.assertEqual(order.user_id, buyer.pk)
-        self.assertEqual(order.status, 'new')
+        self.assertEqual(order.status, 'sandbox_pending')
