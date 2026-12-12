@@ -83,8 +83,11 @@
       <label>Email<input name="email" type="email" autocomplete="email" required></label>
       <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
       <label>Delivery address<textarea name="address" rows="2" required></textarea></label>
-      <label>Payment method<select name="payment_method"><option value="regular">Place order (no online payment)</option><option value="esewa_sandbox">eSewa sandbox (test only)</option></select></label><p id="sandboxNote" hidden>Test charge in NPR uses the same numeric amount as the displayed catalog total, not a currency conversion. No real purchase.</p><p id="orderMsg" role="status"></p>
-      <button class="solid" id="orderBtn" type="submit">Place order</button>
+      <input type="hidden" name="payment_method" value="esewa_sandbox">
+      <div class="esewa-payment"><span class="esewa-mark">eSewa</span><div><b>Sandbox checkout</b><small>Test payment · No real money</small></div></div>
+      <p id="sandboxNote">Test charge in NPR uses the same numeric amount as the displayed catalog total, not a currency conversion. No real purchase.</p>
+      <p id="orderMsg" role="status"></p>
+      <button class="solid" id="orderBtn" type="submit">Continue to eSewa</button>
     </form>
   </aside>
 
