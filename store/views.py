@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError, RequestDataTooBig
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
 from .models import Order, SandboxPayment
@@ -36,7 +37,7 @@ def method_error(allowed):
 
 def profile(u):
     if not u.is_authenticated: return None
-    return {'name':u.first_name,'email':u.email,'favorite_category':None,'orders':[{'id':o.pk,'status':o.status,'total':str(o.total),'lines':o.lines,'created_at':o.created_at.isoformat()} for o in Order.objects.filter(user=u).order_by('-created_at')]}
+    return {'name':u.first_name,'email':u.email,'favorite_category':None,'orders':[{'id':o.pk,'status':o.status,'total':str(o.total),'lines':o.lines,'created_at':o.created_at.isoformat(),'payment_url':reverse('esewa-result',args=[o.sandboxpayment.pk]) if hasattr(o,'sandboxpayment') else None} for o in Order.objects.filter(user=u).select_related('sandboxpayment').order_by('-created_at')]}
 @never_cache
 def api(request,action):
     if action not in ('categories','watches','me','register','login','logout','order'):
@@ -81,9 +82,9 @@ def api(request,action):
                 w=WATCHES.get(i['watch']); q=i['quantity']
                 if not w or type(q)!=int or not 1<=q<=w['stock'] or w['id'] in seen: return error('Invalid watch or quantity.')
                 seen.add(w['id']); total+=Decimal(w['price'])*q; lines.append({'watch':w['id'],'name':w['name'],'quantity':q,'price':w['price']})
-            method = b.get('payment_method', 'regular')
-            if method not in ('regular', 'esewa_sandbox'):
-                return error('Unsupported payment method.')
+            method = b.get('payment_method', 'esewa_sandbox')
+            if method != 'esewa_sandbox':
+                return error('Checkout requires eSewa sandbox payment.')
             with transaction.atomic():
                 o=Order.objects.create(user=request.user,customer_name=name,email=email,address=address,phone=phone,lines=lines,total=total,status='sandbox_pending' if method == 'esewa_sandbox' else 'new')
                 if method == 'esewa_sandbox':
