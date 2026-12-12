@@ -30,7 +30,7 @@ def payment_form(request, payment):
             'transaction_uuid': str(payment.pk), 'product_code': PRODUCT,
             'product_service_charge': '0', 'product_delivery_charge': '0',
             'success_url': request.build_absolute_uri(reverse('esewa-result', args=[payment.pk])),
-            'failure_url': request.build_absolute_uri(reverse('esewa-result', args=[payment.pk])),
+            'failure_url': request.build_absolute_uri(reverse('esewa-result', args=[payment.pk])) + '?gateway=failed',
             'signed_field_names': FIELDS}
     data['signature'] = sign(data, FIELDS)
     return {'url': FORM_URL, 'fields': data}
