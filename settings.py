@@ -1,4 +1,5 @@
 import os
+import dj_database_url
 from pathlib import Path
 BASE_DIR=Path(__file__).resolve().parent
 DEBUG=os.getenv('DJANGO_DEBUG','1')=='1'
@@ -9,6 +10,18 @@ ROOT_URLCONF='urls'
 INSTALLED_APPS=['django.contrib.auth','django.contrib.contenttypes','django.contrib.sessions','django.contrib.staticfiles','store']
 MIDDLEWARE=['django.middleware.security.SecurityMiddleware','django.contrib.sessions.middleware.SessionMiddleware','django.middleware.common.CommonMiddleware','django.middleware.csrf.CsrfViewMiddleware','django.contrib.auth.middleware.AuthenticationMiddleware']
 DATABASES={'default':{'ENGINE':'django.db.backends.sqlite3','NAME':BASE_DIR/'db.sqlite3'}}
+if os.getenv('DATABASE_URL'):
+    DATABASES['default'] = dj_database_url.parse(os.environ['DATABASE_URL'], conn_max_age=0, ssl_require=True)
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+elif not DEBUG:
+    raise RuntimeError('DATABASE_URL required in production')
+if os.getenv('VERCEL_URL'):
+    ALLOWED_HOSTS.append(os.environ['VERCEL_URL'])
+if os.getenv('VERCEL_PROJECT_PRODUCTION_URL'):
+    ALLOWED_HOSTS.append(os.environ['VERCEL_PROJECT_PRODUCTION_URL'])
+CSRF_TRUSTED_ORIGINS = ['https://' + h for h in ALLOWED_HOSTS if h not in ('localhost','127.0.0.1') and not h.startswith('.')]
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 TEMPLATES=[{'BACKEND':'django.template.backends.django.DjangoTemplates','APP_DIRS':True}]
 STATIC_URL='/static/'
 STATIC_ROOT=BASE_DIR/'staticfiles'
