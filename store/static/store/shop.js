@@ -360,12 +360,22 @@ async function placeOrder(e) {
   const f = e.target, msg = $("#orderMsg"); msg.className = ""; msg.textContent = "";
   const body = {
     customer_name: f.customer_name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), address: f.address.value.trim(),
+    payment_method: f.payment_method.value,
     items: state.bag.map(l => ({ watch: l.id, quantity: l.qty, name: l.name, price: l.price })),
   };
   $("#orderBtn").disabled = true;
   try {
     const d = await TempusAPI.order(body);
+    if (d.payment) {
+      const form = document.createElement("form");
+      form.method = "POST"; form.action = d.payment.url;
+      for (const [name, value] of Object.entries(d.payment.fields)) {
+        const input = document.createElement("input"); input.type = "hidden"; input.name = name; input.value = value; form.append(input);
+      }
+      document.body.append(form); form.submit(); return;
+    }
     state.bag = []; saveBag(); renderBag(); f.reset();
+    $("#sandboxNote").hidden = true; $("#orderBtn").textContent = "Place order";
     msg.textContent = `Thank you. Order #${d.id} received. We'll be in touch.`;
     if (state.user) { const u = await TempusAPI.me(); if (u) state.user = u; }
   } catch (err) {
@@ -397,6 +407,7 @@ function wire() {
   $("#bagBtn").addEventListener("click", () => toggleBag(true));
   $("#bagClose").addEventListener("click", () => toggleBag(false));
   $("#orderForm").addEventListener("submit", placeOrder);
+  $("#orderForm").payment_method.addEventListener("change", e => { const test = e.target.value === "esewa_sandbox"; $("#sandboxNote").hidden = !test; $("#orderBtn").textContent = test ? "Pay with eSewa (sandbox)" : "Place order"; });
   $("#bagItems").addEventListener("click", e => {
     const b = e.target.closest("button[data-id]"); if (!b) return;
     const l = state.bag.find(x => x.id === +b.dataset.id); l.qty += +b.dataset.d;
